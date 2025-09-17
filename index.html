@@ -1,0 +1,343 @@
+<!-- Proyecto: Wargame Dice Roller — Asistido por IA (GPT-5 Thinking) y desarrollado/adaptado por Oscar San Antonio -->
+
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Lanzador de Dados | Wargame Tools</title>
+
+  <!-- =======================
+       Estilos CSS básicos
+       ======================= -->
+  <style>
+    /* Variables de color para el tema */
+    :root {
+      --bg:#0f172a;       /* Fondo principal */
+      --card:#111827;     /* Fondo de tarjetas/contenedores */
+      --muted:#94a3b8;    /* Texto secundario */
+      --accent:#22d3ee;   /* Color de acento */
+      --text:#e5e7eb;     /* Texto principal */
+    }
+
+    /* Reset y estilos generales */
+    * { box-sizing:border-box; }
+    body {
+      margin:0;
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,Ubuntu,Arial,sans-serif;
+      background:linear-gradient(180deg,#0b1222,#0f172a);
+      color:var(--text);
+    }
+
+    /* Contenedor principal */
+    .container {
+      max-width:920px;
+      margin:auto;
+      padding:24px;
+    }
+
+    /* Grid flexible para tarjetas */
+    .grid {
+      display:grid;
+      gap:16px;
+      grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+    }
+
+    /* Tarjetas (contenedores con fondo oscuro y sombra) */
+    .card {
+      background:var(--card);
+      border:1px solid #1f2937;
+      border-radius:16px;
+      padding:16px;
+      box-shadow:0 10px 25px rgba(0,0,0,.25);
+    }
+
+    /* Inputs, selects y botones */
+    input, select, button, textarea {
+      width:100%;
+      padding:10px 12px;
+      border-radius:12px;
+      border:1px solid #334155;
+      background:#0b1220;
+      color:var(--text);
+    }
+    input:focus, select:focus, textarea:focus {
+      outline:2px solid var(--accent);
+      border-color:transparent;
+    }
+
+    /* Botones principales */
+    .btn {
+      cursor:pointer;
+      font-weight:600;
+      background:linear-gradient(90deg,#06b6d4,#22d3ee);
+      color:#072330;
+      border:none;
+    }
+
+    /* Botones deshabilitados */
+    .btn:disabled {
+      opacity:.6;
+      cursor:not-allowed;
+    }
+
+    /* Filas flexibles */
+    .row {
+      display:flex;
+      gap:8px;
+      align-items:end;
+    }
+
+    /* Etiquetas de resultados (píldoras) */
+    .pill {
+      display:inline-block;
+      padding:6px 10px;
+      border-radius:999px;
+      background:#0b1220;
+      border:1px solid #334155;
+      margin:4px 6px 0 0;
+      color:var(--muted);
+      font-size:.85rem;
+    }
+
+    /* Texto del último resultado */
+    .result {
+      font-size:2.4rem;
+      font-weight:800;
+      letter-spacing:.5px;
+    }
+
+    /* Texto secundario */
+    .muted { color:var(--muted); }
+
+    /* Flexbox para organizar las píldoras */
+    .flex { display:flex; gap:12px; flex-wrap:wrap; }
+
+    /* Contenedor del histograma */
+    .hist {
+      display:grid;
+      grid-template-columns:repeat(10,1fr);
+      gap:6px;
+    }
+
+    /* Barra del histograma */
+    .bar {
+      height:72px;
+      background:linear-gradient(180deg,#22d3ee,#0ea5b7);
+      border-radius:8px;
+      display:flex;
+      align-items:flex-end;
+      justify-content:center;
+      color:#062229;
+      font-weight:700;
+    }
+
+    /* Pie de página */
+    .footer {
+      margin-top:18px;
+      font-size:.85rem;
+      color:var(--muted);
+      text-align:center;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- Título y subtítulo -->
+    <h1 style="margin:0 0 8px">🎲 Lanzador de Dados</h1>
+    <p class="muted" style="margin:0 0 20px">
+      Wargame Tools — D3/D6/D10/D20 y dados personalizados. Guarda tus preferencias.
+    </p>
+
+    <!-- =======================
+         Sección de configuración
+         ======================= -->
+    <div class="grid">
+      <div class="card">
+        <!-- Selección del tipo de dado -->
+        <label for="tipo">Tipo de dado</label>
+        <div class="row">
+          <select id="tipo">
+            <option value="3">D3</option>
+            <option value="6" selected>D6</option>
+            <option value="10">D10</option>
+            <option value="20">D20</option>
+            <option value="custom">Custom</option>
+          </select>
+          <!-- Caras personalizadas (solo activo en "custom") -->
+          <input id="caras" type="number" min="2" value="8" title="Caras para custom">
+        </div>
+
+        <!-- Nº de dados y repeticiones -->
+        <div class="row" style="margin-top:10px">
+          <div style="flex:1">
+            <label for="ndados">Nº de dados</label>
+            <input id="ndados" type="number" min="1" value="10">
+          </div>
+          <div style="flex:1">
+            <label for="reps">Repeticiones</label>
+            <input id="reps" type="number" min="1" value="1">
+          </div>
+        </div>
+
+        <!-- Botones principales -->
+        <div class="row" style="margin-top:12px">
+          <button id="roll" class="btn">Lanzar</button>
+          <button id="clear" class="btn" style="background:#0b1220;border:1px solid #334155;color:var(--text)">Limpiar</button>
+        </div>
+
+        <!-- Resumen de estadísticas -->
+        <div style="margin-top:12px" class="flex">
+          <span class="pill" id="sumPill">Suma: 0</span>
+          <span class="pill" id="avgPill">Media: 0</span>
+          <span class="pill" id="minPill">Mín: -</span>
+          <span class="pill" id="maxPill">Máx: -</span>
+          <span class="pill" id="countPill">Tiradas: 0</span>
+        </div>
+      </div>
+
+      <!-- =======================
+           Resultado e histograma
+           ======================= -->
+      <div class="card">
+        <div class="muted">Último resultado</div>
+        <div id="ultimo" class="result">—</div>
+        <div class="muted" style="margin-top:8px">Histograma (última tirada)</div>
+        <div id="hist" class="hist" aria-live="polite"></div>
+      </div>
+
+      <!-- =======================
+           Log de resultados
+           ======================= -->
+      <div class="card" style="grid-column:1/-1">
+        <label for="log">Log</label>
+        <textarea id="log" rows="8" readonly></textarea>
+      </div>
+    </div>
+
+    <!-- Pie de página -->
+    <div class="footer">MIT © 2025 — Hecho por Oscar San Antonio con ❤️</div>
+  </div>
+
+  <!-- =======================
+       Script principal JS
+       ======================= -->
+  <script>
+    // Referencias a los elementos del DOM
+    const tipo = document.getElementById('tipo');
+    const caras = document.getElementById('caras');
+    const ndados = document.getElementById('ndados');
+    const reps = document.getElementById('reps');
+    const rollBtn = document.getElementById('roll');
+    const clearBtn = document.getElementById('clear');
+    const ultimo = document.getElementById('ultimo');
+    const log = document.getElementById('log');
+    const hist = document.getElementById('hist');
+    const sumPill = document.getElementById('sumPill');
+    const avgPill = document.getElementById('avgPill');
+    const minPill = document.getElementById('minPill');
+    const maxPill = document.getElementById('maxPill');
+    const countPill = document.getElementById('countPill');
+
+    // Guardar preferencias en localStorage
+    function savePrefs(){
+      localStorage.setItem('dice_prefs', JSON.stringify({
+        t: tipo.value, c: +caras.value, n:+ndados.value, r:+reps.value
+      }));
+    }
+
+    // Cargar preferencias desde localStorage
+    function loadPrefs(){
+      const s = localStorage.getItem('dice_prefs');
+      if(!s) return;
+      try{
+        const p = JSON.parse(s);
+        tipo.value = p.t ?? '6';
+        caras.value = p.c ?? 8;
+        ndados.value = p.n ?? 10;
+        reps.value = p.r ?? 1;
+        updateCaras();
+      }catch{}
+    }
+
+    // Activar o desactivar input "caras" según el tipo
+    function updateCaras(){
+      caras.disabled = tipo.value !== 'custom';
+    }
+    tipo.addEventListener('change', ()=>{ updateCaras(); savePrefs(); });
+    [caras, ndados, reps].forEach(el=>el.addEventListener('input', savePrefs));
+
+    // Generar un número aleatorio (1..max)
+    function randInt(max){ return Math.floor(Math.random()*max)+1; }
+
+    // Función principal: lanzar dados
+    function roll(){
+      const sides = tipo.value==='custom' ? Math.max(2, +caras.value|0) : +tipo.value;
+      const N = Math.max(1, +ndados.value|0);
+      const R = Math.max(1, +reps.value|0);
+
+      let last = [];
+      let all = [];
+      for(let k=0;k<R;k++){
+        const tirada = Array.from({length:N},()=>randInt(sides));
+        last = tirada;
+        all = all.concat(tirada);
+        const sum = tirada.reduce((a,b)=>a+b,0);
+        log.value = `[${new Date().toLocaleTimeString()}] ${N}xD${sides} → { ${tirada.join(', ')} } = ${sum}\n` + log.value;
+      }
+
+      // Calcular estadísticas
+      const sumAll = all.reduce((a,b)=>a+b,0);
+      const avg = (sumAll/all.length).toFixed(2);
+      const min = Math.min(...all);
+      const max = Math.max(...all);
+
+      // Mostrar resultados en las píldoras
+      sumPill.textContent = `Suma: ${sumAll}`;
+      avgPill.textContent = `Media: ${avg}`;
+      minPill.textContent = `Mín: ${min}`;
+      maxPill.textContent = `Máx: ${max}`;
+      countPill.textContent = `Tiradas: ${all.length}`;
+
+      // Mostrar último resultado
+      ultimo.textContent = last.join(' · ');
+
+      // Dibujar histograma
+      renderHist(last, sides);
+    }
+
+    // Renderizar histograma (distribución de resultados)
+    function renderHist(arr, sides){
+      hist.innerHTML = '';
+      const counts = Array(sides).fill(0);
+      arr.forEach(v=>counts[v-1]++);
+      const m = Math.max(...counts) || 1;
+      counts.forEach((v,i)=>{
+        const b = document.createElement('div');
+        b.className='bar';
+        b.style.height = (v? (24 + 48*(v/m)) : 8) + 'px';
+        b.title = `${i+1}: ${v}`;
+        b.textContent = v;
+        hist.appendChild(b);
+      });
+    }
+
+    // Eventos de botones
+    rollBtn.addEventListener('click', roll);
+    clearBtn.addEventListener('click', ()=>{
+      log.value = '';
+      ultimo.textContent = '—';
+      hist.innerHTML = '';
+      sumPill.textContent='Suma: 0';
+      avgPill.textContent='Media: 0';
+      minPill.textContent='Mín: -';
+      maxPill.textContent='Máx: -';
+      countPill.textContent='Tiradas: 0';
+    });
+
+    // Inicialización al cargar
+    loadPrefs();
+    updateCaras();
+  </script>
+</body>
+</html>
